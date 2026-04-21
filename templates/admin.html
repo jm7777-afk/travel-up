@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel Admin - Travel Up</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <style>
+        .admin-container {
+            display: flex;
+            min-height: 100vh;
+        }
+        .admin-sidebar {
+            width: 280px;
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            color: white;
+            padding: 30px 20px;
+        }
+        .admin-sidebar h2 {
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        .admin-sidebar nav a {
+            display: block;
+            padding: 12px 20px;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            transition: background 0.3s;
+        }
+        .admin-sidebar nav a:hover, .admin-sidebar nav a.active {
+            background: #2c83c3;
+        }
+        .admin-content {
+            flex: 1;
+            padding: 30px;
+            background: #f5f7fa;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        .stat-card h3 {
+            font-size: 2rem;
+            color: #2c83c3;
+            margin-bottom: 10px;
+        }
+        .data-table {
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .data-table table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .data-table th, .data-table td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        .data-table th {
+            background: #2c83c3;
+            color: white;
+        }
+        .btn-edit, .btn-delete {
+            padding: 5px 10px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 0 2px;
+        }
+        .btn-edit {
+            background: #ffc107;
+            color: #333;
+        }
+        .btn-delete {
+            background: #dc3545;
+            color: white;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 500px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+        }
+        .btn-submit {
+            background: #2c83c3;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            width: 100%;
+        }
+        .btn-add {
+            background: #28a745;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="admin-container">
+        <div class="admin-sidebar">
+            <h2>🎯 Travel Up Admin</h2>
+            <nav>
+                <a href="#" class="active" data-tab="dashboard">📊 Dashboard</a>
+                <a href="#" data-tab="destinations">📍 Destinos</a>
+                <a href="#" data-tab="bookings">📋 Reservas</a>
+                <a href="#" data-tab="promotions">🏷️ Promociones</a>
+                <a href="/">🌍 Ver sitio</a>
+                <a href="/api/logout">🚪 Cerrar sesión</a>
+            </nav>
+        </div>
+        
+        <div class="admin-content">
+            <div id="dashboard-tab" class="tab-content active">
+                <h1>Dashboard</h1>
+                <div class="stats-grid" id="statsGrid">
+                    <div class="stat-card">
+                        <h3 id="totalUsers">0</h3>
+                        <p>Usuarios</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3 id="totalBookings">0</h3>
+                        <p>Reservas</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3 id="totalRevenue">$0</h3>
+                        <p>Ingresos</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3 id="totalDestinations">0</h3>
+                        <p>Destinos</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="destinations-tab" class="tab-content" style="display:none">
+                <h1>Gestionar Destinos</h1>
+                <button class="btn-add" onclick="showAddDestinationModal()">+ Agregar Destino</button>
+                <div class="data-table">
+                    <table>
+                        <thead>
+                            <tr><th>ID</th><th>Título</th><th>Categoría</th><th>Precio</th><th>Acciones</th></tr>
+                        </thead>
+                        <tbody id="destinationsTable"></tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <div id="bookings-tab" class="tab-content" style="display:none">
+                <h1>Gestionar Reservas</h1>
+                <div class="data-table">
+                    <table>
+                        <thead>
+                            <tr><th>ID</th><th>Usuario</th><th>Destino</th><th>Fecha viaje</th><th>Total</th><th>Estado</th><th>Pago</th><th>Acciones</th></tr>
+                        </thead>
+                        <tbody id="bookingsTable"></tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <div id="promotions-tab" class="tab-content" style="display:none">
+                <h1>Promociones</h1>
+                <button class="btn-add" onclick="showAddPromoModal()">+ Agregar Promoción</button>
+                <div class="data-table">
+                    <table>
+                        <thead>
+                            <tr><th>Código</th><th>Descuento</th><th>Válido hasta</th><th>Activo</th></tr>
+                        </thead>
+                        <tbody id="promotionsTable"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal Agregar Destino -->
+    <div id="destinationModal" class="modal">
+        <div class="modal-content">
+            <h2>Agregar Destino</h2>
+            <form id="destinationForm">
+                <div class="form-group"><label>Título</label><input type="text" id="destTitle" required></div>
+                <div class="form-group"><label>Descripción</label><textarea id="destDesc" required></textarea></div>
+                <div class="form-group"><label>URL Imagen</label><input type="url" id="destImage" required></div>
+                <div class="form-group"><label>Categoría</label>
+                    <select id="destCategory"><option>Aventura</option><option>Playa</option><option>Cultural</option><option>Naturaleza</option></select>
+                </div>
+                <div class="form-group"><label>Precio</label><input type="number" id="destPrice" required></div>
+                <button type="submit" class="btn-submit">Guardar</button>
+            </form>
+        </div>
+    </div>
+    
+    <div id="toast-notification" class="toast-notification"></div>
+    
+    <script>
+        let currentUser = null;
+        
+        document.addEventListener('DOMContentLoaded', async () => {
+            await loadUser();
+            loadStats();
+            loadDestinations();
+            loadBookings();
+            setupTabs();
+        });
+        
+        async function apiCall(url, options = {}) {
+            const res = await fetch(url, {
+                headers: { 'Content-Type': 'application/json' },
+                ...options
+            });
+            return res.json();
+        }
+        
+        async function loadUser() {
+            const res = await apiCall('/api/user');
+            if (res.success && res.user.is_admin) {
+                currentUser = res.user;
+            } else {
+                window.location.href = '/';
+            }
+        }
+        
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('toast-notification');
+            toast.textContent = message;
+            toast.className = `toast-notification ${type} show`;
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+        
+        async function loadStats() {
+            const res = await apiCall('/api/admin/stats');
+            document.getElementById('totalUsers').textContent = res.total_users;
+            document.getElementById('totalBookings').textContent = res.total_bookings;
+            document.getElementById('totalRevenue').textContent = `$${res.total_revenue}`;
+            document.getElementById('totalDestinations').textContent = res.total_destinations;
+        }
+        
+        async function loadDestinations() {
+            const res = await apiCall('/api/destinations');
+            const tbody = document.getElementById('destinationsTable');
+            tbody.innerHTML = res.map(d => `
+                <tr>
+                    <td>${d.id}</td>
+                    <td>${d.title}</td>
+                    <td>${d.category}</td>
+                    <td>$${d.price}</td>
+                    <td>
+                        <button class="btn-delete" onclick="deleteDestination(${d.id})">Eliminar</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+        
+        async function deleteDestination(id) {
+            if (confirm('¿Eliminar este destino?')) {
+                await apiCall(`/api/admin/destinations/${id}`, { method: 'DELETE' });
+                showToast('Destino eliminado', 'success');
+                loadDestinations();
+            }
+        }
+        
+        function showAddDestinationModal() {
+            const modal = document.getElementById('destinationModal');
+            modal.style.display = 'flex';
+        }
+        
+        document.getElementById('destinationForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const destination = {
+                title: document.getElementById('destTitle').value,
+                description: document.getElementById('destDesc').value,
+                image_url: document.getElementById('destImage').value,
+                category: document.getElementById('destCategory').value,
+                price: parseFloat(document.getElementById('destPrice').value)
+            };
+            await apiCall('/api/admin/destinations', { method: 'POST', body: JSON.stringify(destination) });
+            showToast('Destino agregado', 'success');
+            document.getElementById('destinationModal').style.display = 'none';
+            loadDestinations();
+        });
+        
+        async function loadBookings() {
+            const res = await apiCall('/api/admin/bookings');
+            const tbody = document.getElementById('bookingsTable');
+            tbody.innerHTML = res.map(b => `
+                <tr>
+                    <td>${b.id}</td>
+                    <td>${b.user_name}</td>
+                    <td>${b.destination}</td>
+                    <td>${b.travel_date || 'No especificada'}</td>
+                    <td>$${b.total_price}</td>
+                    <td>
+                        <select onchange="updateBookingStatus(${b.id}, this.value)">
+                            <option ${b.status === 'pendiente' ? 'selected' : ''}>pendiente</option>
+                            <option ${b.status === 'confirmada' ? 'selected' : ''}>confirmada</option>
+                            <option ${b.status === 'cancelada' ? 'selected' : ''}>cancelada</option>
+                        </select>
+                    </td>
+                    <td>
+                        <select onchange="updatePaymentStatus(${b.id}, this.value)">
+                            <option ${b.payment_status === 'pendiente' ? 'selected' : ''}>pendiente</option>
+                            <option ${b.payment_status === 'pagado' ? 'selected' : ''}>pagado</option>
+                        </select>
+                    </td>
+                    <td>
+                        <button class="btn-edit" onclick="alert('Editar reserva ${b.id}')">✏️</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+        
+        async function updateBookingStatus(id, status) {
+            await apiCall(`/api/admin/bookings/${id}`, { method: 'PUT', body: JSON.stringify({ status }) });
+            showToast('Estado actualizado', 'success');
+        }
+        
+        async function updatePaymentStatus(id, payment_status) {
+            await apiCall(`/api/admin/bookings/${id}`, { method: 'PUT', body: JSON.stringify({ payment_status }) });
+            showToast('Pago actualizado', 'success');
+        }
+        
+        function setupTabs() {
+            document.querySelectorAll('.admin-sidebar nav a').forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const tab = link.getAttribute('data-tab');
+                    document.querySelectorAll('.tab-content').forEach(t => t.style.display = 'none');
+                    document.getElementById(`${tab}-tab`).style.display = 'block';
+                    document.querySelectorAll('.admin-sidebar nav a').forEach(a => a.classList.remove('active'));
+                    link.classList.add('active');
+                    if (tab === 'destinations') loadDestinations();
+                    if (tab === 'bookings') loadBookings();
+                    if (tab === 'dashboard') loadStats();
+                });
+            });
+        }
+        
+        // Cerrar modal al hacer clic fuera
+        window.onclick = (e) => {
+            if (e.target.classList.contains('modal')) {
+                e.target.style.display = 'none';
+            }
+        };
+    </script>
+</body>
+</html>

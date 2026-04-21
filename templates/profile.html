@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi Perfil - Travel Up</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <style>
+        .profile-container {
+            max-width: 1200px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+        .profile-header {
+            background: linear-gradient(135deg, #2c83c3, #1c6ba5);
+            border-radius: 20px;
+            padding: 40px;
+            color: white;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .profile-avatar {
+            width: 100px;
+            height: 100px;
+            background: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 50px;
+            margin: 0 auto 20px;
+        }
+        .profile-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #eee;
+        }
+        .tab-btn {
+            padding: 12px 24px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+        .tab-btn.active {
+            color: #2c83c3;
+            border-bottom: 2px solid #2c83c3;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.3s;
+        }
+        .booking-card, .favorite-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+        .booking-card img, .favorite-card img {
+            width: 100px;
+            height: 100px;
+            object-fit: cover;
+            border-radius: 8px;
+        }
+        .booking-info, .favorite-info {
+            flex: 1;
+        }
+        .booking-status {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        .status-pendiente { background: #ffc107; color: #333; }
+        .status-confirmada { background: #28a745; color: white; }
+        .status-cancelada { background: #dc3545; color: white; }
+        .payment-pagado { background: #28a745; color: white; }
+        .payment-pendiente { background: #ffc107; color: #333; }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+        }
+        .btn-save {
+            background: #2c83c3;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+    <div class="profile-container">
+        <div class="profile-header">
+            <div class="profile-avatar">👤</div>
+            <h1>{{ user.name }}</h1>
+            <p>{{ user.email }}</p>
+            <a href="/" style="color: white; text-decoration: none;">← Volver al inicio</a>
+        </div>
+        
+        <div class="profile-tabs">
+            <button class="tab-btn active" data-tab="reservas">📋 Mis Reservas</button>
+            <button class="tab-btn" data-tab="favoritos">❤️ Favoritos</button>
+            <button class="tab-btn" data-tab="config">⚙️ Configuración</button>
+        </div>
+        
+        <div id="reservas-tab" class="tab-content active">
+            {% if bookings %}
+                {% for booking in bookings %}
+                <div class="booking-card">
+                    <img src="{{ booking.image_url }}" alt="{{ booking.title }}">
+                    <div class="booking-info">
+                        <h3>{{ booking.title }}</h3>
+                        <p>📅 Fecha viaje: {{ booking.travel_date or 'Por definir' }}</p>
+                        <p>👥 Viajeros: {{ booking.travelers }}</p>
+                        <p>💰 Total: ${{ booking.total_price }}</p>
+                        <p>
+                            Estado: 
+                            <span class="booking-status status-{{ booking.status }}">
+                                {{ booking.status }}
+                            </span>
+                            Pago: 
+                            <span class="booking-status payment-{{ booking.payment_status }}">
+                                {{ booking.payment_status }}
+                            </span>
+                        </p>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <p>No tienes reservas aún. <a href="/">¡Explora nuestros destinos!</a></p>
+            {% endif %}
+        </div>
+        
+        <div id="favoritos-tab" class="tab-content">
+            <div id="favoritesList"></div>
+        </div>
+        
+        <div id="config-tab" class="tab-content">
+            <form id="profileForm">
+                <div class="form-group">
+                    <label>Nombre</label>
+                    <input type="text" id="profileName" value="{{ user.name }}" required>
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="profileEmail" value="{{ user.email }}" required>
+                </div>
+                <button type="submit" class="btn-save">Actualizar perfil</button>
+            </form>
+            
+            <hr style="margin: 30px 0;">
+            
+            <h3>Cambiar contraseña</h3>
+            <form id="passwordForm">
+                <div class="form-group">
+                    <label>Nueva contraseña</label>
+                    <input type="password" id="newPassword" required>
+                </div>
+                <div class="form-group">
+                    <label>Confirmar contraseña</label>
+                    <input type="password" id="confirmPassword" required>
+                </div>
+                <button type="submit" class="btn-save">Cambiar contraseña</button>
+            </form>
+        </div>
+    </div>
+    
+    <div id="toast-notification" class="toast-notification"></div>
+    
+    <script>
+        let favorites = [];
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            loadFavorites();
+            setupTabs();
+            setupForms();
+        });
+        
+        async function apiCall(url, options = {}) {
+            const res = await fetch(url, {
+                headers: { 'Content-Type': 'application/json' },
+                ...options
+            });
+            return res.json();
+        }
+        
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('toast-notification');
+            toast.textContent = message;
+            toast.className = `toast-notification ${type} show`;
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+        
+        async function loadFavorites() {
+            favorites = await apiCall('/api/favorites');
+            const container = document.getElementById('favoritesList');
+            if (favorites.length === 0) {
+                container.innerHTML = '<p>No tienes favoritos aún. Agrega destinos que te gusten ❤️</p>';
+                return;
+            }
+            container.innerHTML = favorites.map(fav => `
+                <div class="favorite-card">
+                    <img src="${fav.image_url}" alt="${fav.title}">
+                    <div class="favorite-info">
+                        <h3>${fav.title}</h3>
+                        <p>${fav.description.substring(0, 100)}...</p>
+                        <p>💰 $${fav.price}</p>
+                        <button onclick="removeFavorite(${fav.id})" style="background:#dc3545; color:white; border:none; padding:8px 16px; border-radius:6px; cursor:pointer;">Eliminar de favoritos</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        async function removeFavorite(destinationId) {
+            await apiCall('/api/favorites', { method: 'DELETE', body: JSON.stringify({ destination_id: destinationId }) });
+            showToast('Eliminado de favoritos', 'success');
+            loadFavorites();
+        }
+        
+        function setupTabs() {
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const tab = btn.getAttribute('data-tab');
+                    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                    btn.classList.add('active');
+                    document.getElementById(`${tab}-tab`).classList.add('active');
+                });
+            });
+        }
+        
+        function setupForms() {
+            document.getElementById('profileForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const name = document.getElementById('profileName').value;
+                const email = document.getElementById('profileEmail').value;
+                await apiCall('/api/user/update', { method: 'PUT', body: JSON.stringify({ name, email }) });
+                showToast('Perfil actualizado', 'success');
+                setTimeout(() => location.reload(), 1000);
+            });
+            
+            document.getElementById('passwordForm').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const password = document.getElementById('newPassword').value;
+                const confirm = document.getElementById('confirmPassword').value;
+                if (password !== confirm) {
+                    showToast('Las contraseñas no coinciden', 'error');
+                    return;
+                }
+                await apiCall('/api/user/password', { method: 'PUT', body: JSON.stringify({ password }) });
+                showToast('Contraseña actualizada', 'success');
+                document.getElementById('passwordForm').reset();
+            });
+        }
+    </script>
+</body>
+</html>
